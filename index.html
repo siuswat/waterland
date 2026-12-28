@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waterland 3D — Splash Bucket Water Park Game</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="sceneContainer" aria-label="3D Waterland water park with 4 individually controlled small triangle buckets and 1 huge top water bucket"></div>
+  <div id="popupLayer" aria-hidden="true"></div>
+
+  <header class="top-bar" role="banner">
+    <div class="brand">
+      <span class="brand-badge" aria-hidden="true">💦</span>
+      <div>
+        <h1>WATERLAND 3D</h1>
+        <p class="subtitle">4 Individual Triangle Buckets + 1 Huge Bucket</p>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="stats-group" aria-live="polite">
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <strong id="scoreValue">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Combo</span>
+          <strong id="comboValue">x1</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Soaked</span>
+          <strong id="soakedValue">0</strong>
+        </div>
+      </div>
+
+      <div class="utility-group" role="group" aria-label="Camera and game utilities">
+        <button type="button" class="pill-btn active" data-cam="front">Front</button>
+        <button type="button" class="pill-btn" data-cam="aerial">Aerial</button>
+        <button type="button" class="pill-btn" data-cam="close">Close</button>
+        <button type="button" id="pauseBtn" class="pill-btn" aria-pressed="false" title="Pause or resume (Space)">⏸ Pause</button>
+        <button type="button" id="soundBtn" class="pill-btn" aria-pressed="false" title="Toggle sound (M)">🔇 Sound</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="megaBanner" class="mega-banner" role="status" aria-live="assertive" hidden>
+    🔔 WATCH OUT! HUGE BUCKET #5 TIPPING! 🌊
+  </div>
+
+  <aside class="control-dock" aria-label="Individual bucket controls">
+    <div class="bucket-strip" id="bucketStrip" role="group" aria-label="Controls for all 5 water buckets">
+      <!-- Populated dynamically by app.js -->
+    </div>
+    <p class="hint-line">
+      Click any 3D bucket to tip · Drag to orbit · Scroll to zoom · Keys <kbd>1</kbd>–<kbd>4</kbd> tip small buckets · Key <kbd>5</kbd> tips Huge Bucket · <kbd>Space</kbd> pause · <kbd>M</kbd> sound
+    </p>
+  </aside>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

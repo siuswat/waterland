@@ -1,0 +1,29 @@
+# Waterland 3D
+
+An interactive **3D water park splash-tower web game** built with Three.js featuring **5 tipping 3D water buckets**:
+- **4 small triangle buckets** (`Triangle #1`–`#4`): inverted 3D triangular-prism troughs mounted across the splash tower tiers. **Each small bucket is controlled individually** with its own **Tip**, **Water Valve (On/Off)**, and **Auto-Tip** toggle.
+- **1 huge water bucket** (`HUGE Bucket #5` / `WATERLAND #5`): a giant flared 3D barrel crowning the center of the tower, with golden barrel hoops, warning bell chime, and a park-wide deluge splash.
+
+## Run Locally
+
+Because the 3D game uses ES modules (`importmap`), run it through a local HTTP server:
+
+```bash
+python3 -m http.server 8080
+```
+
+Then visit `http://localhost:8080`.
+
+## Controls
+
+- **Click any 3D bucket** (or press keys `1`–`4` for the 4 small triangle buckets, `5` for Huge Bucket #5) to tip it.
+- **Per-bucket controls** in the bottom dock:
+  - **Tip `[1–4]`** — Tip that specific triangle bucket into its color-matched splash zone.
+  - **Valve (`On`/`Off`)** — Open or shut off the water pipe feeding that specific bucket.
+  - **Auto** — Toggle automatic tipping when that triangle bucket reaches 100%.
+- **Drag** to orbit the 3D camera, **scroll** to zoom, or use the **Front / Aerial / Close** camera buttons.
+- Press `Space` to pause/resume or `M` to toggle Web Audio splash & bell sound effects.
+
+## Gameplay
+
+Soak the 3D park guests strolling beneath the 4 splash zones to earn **Score**, build **Combos**, and help charge **HUGE Bucket #5** faster for a massive park-wide splash bonus!
