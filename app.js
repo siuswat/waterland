@@ -2593,7 +2593,7 @@ function executeBucketDump(b) {
   if (b.fill < 0.25) b.fill = 0.35; // allow playful partial splash even when nearly empty
   const fillSnapshot = b.fill;
   b.state = 'tipping';
-  b.angVel = b.isHuge ? 0.45 : 0.75;
+  b.angVel = b.isHuge ? 0.45 : 0.5;
 
   sound.playSplash(b.isHuge);
   addPoolRipple(b.splashCenter.x, b.splashCenter.z, b.isHuge ? 1.45 : 0.72);
@@ -2726,9 +2726,9 @@ function updateBuckets(dt) {
         b.fill = Math.min(1, b.fill + b.fillRate * dt);
       }
 
-      // Lean / wobble cue as bucket approaches full
+      // Lean smoothly as bucket fills; only Huge Bucket #5 wobbles before dumping
       const lean = Math.max(0, (b.fill - 0.72) / 0.28);
-      const wobble = b.fill > 0.88 ? Math.sin(time * 20 + b.id) * 0.045 * lean : 0;
+      const wobble = b.isHuge && b.fill > 0.88 ? Math.sin(time * 20 + b.id) * 0.045 * lean : 0;
       const targetAngle = lean * (b.isHuge ? 0.24 : 0.22) + wobble;
       b.angle += (targetAngle - b.angle) * Math.min(1, dt * 8);
 
@@ -2756,8 +2756,8 @@ function updateBuckets(dt) {
     } else if (b.state === 'tipping') {
       if (b.isHuge) hugeWarning = true;
       const maxAng = b.isHuge ? 2.15 : 2.05;
-      const maxVel = b.isHuge ? 1.55 : 2.1;
-      b.angVel = Math.min(maxVel, b.angVel + (b.isHuge ? 1.35 : 2.4) * dt);
+      const maxVel = b.isHuge ? 1.55 : 1.65;
+      b.angVel = Math.min(maxVel, b.angVel + (b.isHuge ? 1.35 : 1.5) * dt);
       b.angle += b.angVel * dt;
 
       if (b.angle > 0.35 && b.fill > 0) {
@@ -2768,7 +2768,7 @@ function updateBuckets(dt) {
 
       if (b.angle >= maxAng) {
         b.angle = maxAng;
-        b.angVel *= -0.12;
+        b.angVel = b.isHuge ? b.angVel * -0.12 : 0;
         if (b.fill <= 0.02) {
           b.fill = 0;
           b.state = 'returning';
