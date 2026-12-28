@@ -2,7 +2,7 @@
 
 An interactive **3D water park splash-tower web game** built with Three.js featuring **5 tipping 3D water buckets**:
 - **4 small Vortex-style tipping buckets** (`Bucket #1`–`#4`): glossy golden-yellow flared rounded-bottom buckets mounted on the splash tower with individual supply pipes, elbow joints, and red handwheel valves. **Each small bucket is controlled individually** with its own **Tip**, **Water Valve (On/Off)**, and **Auto-Tip** toggle.
-- **1 huge water bucket** (`HUGE Bucket #5` / `WATERLAND #5`): a giant flared 3D barrel crowning the center of the tower, with golden barrel hoops, warning bell chime, and a park-wide deluge splash.
+- **1 huge water bucket** (`HUGE Bucket #5` / `WATERLAND #5`): a giant flared 3D barrel crowning the center of the tower, with golden barrel hoops and a park-wide deluge splash.
 
 ## Run Locally
 
@@ -37,4 +37,4 @@ An FPS badge shows the current frame rate. If the device throttles (e.g. a fanle
 
 ## Gameplay
 
-Soak the 3D park guests and playful children with water-wings rushing beneath the 4 small bucket splash zones to earn **Score** and build **Combos**. **HUGE Bucket #5** fills strictly from its own overhead water pipe and rings its water-wheel powered brass bell before unleashing a park-wide splash bonus!
+Soak the 3D park guests and playful children with water-wings rushing beneath the 4 small bucket splash zones to earn **Score** and build **Combos**. **HUGE Bucket #5** fills strictly from its own overhead water pipe before unleashing a park-wide splash bonus!
