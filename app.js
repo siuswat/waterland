@@ -42,6 +42,30 @@ window.addEventListener('pageshow', (e) => {
 });
 
 // =========================================================
+// iPad Safari Page-Zoom Blocker
+// =========================================================
+['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+  document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+});
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length > 1 && !(e.target instanceof HTMLCanvasElement)) {
+      e.preventDefault();
+    }
+  },
+  { passive: false }
+);
+window.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey) e.preventDefault();
+  },
+  { passive: false }
+);
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+// =========================================================
 // DOM References
 // =========================================================
 const container = document.getElementById('sceneContainer');
