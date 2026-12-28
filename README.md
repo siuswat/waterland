@@ -24,6 +24,17 @@ Then visit `http://localhost:8080`.
 - **Drag** to orbit the 3D camera, **scroll** to zoom, or use the **Front / Aerial / Close** camera buttons.
 - Press `Space` to pause/resume or `M` to toggle Web Audio splash & bell sound effects.
 
+## Graphics (Ultra / High)
+
+Press `Q` or the **✨ Ultra / ⚡ High** button to switch modes. Ultra (default, tuned for Apple M-series iPads) includes:
+- Physical sky with image-based reflections
+- Pool water with GPU waves that rebound off the walls, planar reflections, refraction, depth-based color absorption, sun glints and foam
+- Animated caustics on the pool floor and walls
+- Streaked spray droplets, spreading foam rings, mist, and flowing pour streams
+- Soft bloom on bright highlights
+
+An FPS badge shows the current frame rate. If the device throttles (e.g. a fanless iPad after long play), quality automatically steps down (resolution → reflection size → bloom) and recovers when performance allows.
+
 ## Gameplay
 
 Soak the 3D park guests strolling beneath the 4 splash zones to earn **Score**, build **Combos**, and help charge **HUGE Bucket #5** faster for a massive park-wide splash bonus!

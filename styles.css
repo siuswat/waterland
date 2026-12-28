@@ -198,6 +198,15 @@ body {
   border-color: var(--accent-cyan);
 }
 
+.fps-badge {
+  padding: 0 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Huge Bucket Warning Banner */
 .mega-banner {
   position: fixed;
