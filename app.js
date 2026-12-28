@@ -1772,82 +1772,64 @@ function createHugeBadgeTexture() {
 }
 
 // =========================================================
-// Helper: Build 3D Vortex-style Bucket Trio Stand
-// (sky-blue pole, 3 radial arms, gooseneck pipes, 3 yellow flared cups)
+// Helper: Build 3D Small Vortex-Style Flared Bucket Mesh
+// (glossy yellow rounded-bottom cup look from vor-0103_bucket-trio.png)
 // =========================================================
-function createBucketTrioMesh(trio) {
+function createVortexBucketMesh(accentHex) {
   const root = new THREE.Group();
-  root.position.set(trio.pos.x, 0, trio.pos.z);
+  const pivot = new THREE.Group();
+  root.add(pivot);
 
-  const blueMat = new THREE.MeshStandardMaterial({
-    color: '#5aa0f2',
-    roughness: 0.22,
-    metalness: 0.25,
-    envMapIntensity: 1.25
-  });
-  const baseMat = new THREE.MeshStandardMaterial({
-    color: '#3b6fd8',
-    roughness: 0.3,
-    metalness: 0.22
-  });
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: trio.color,
-    roughness: 0.28,
-    metalness: 0.2
-  });
-
-  // Domed royal-blue base anchored to the pool floor
-  const baseDome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.68, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
-    baseMat
-  );
-  baseDome.scale.set(1, 0.72, 1);
-  baseDome.position.y = POOL_FLOOR_Y;
-  baseDome.castShadow = true;
-  baseDome.receiveShadow = true;
-  root.add(baseDome);
-
-  // Tall glossy sky-blue central pole
-  const poleH = trio.armY - POOL_FLOOR_Y;
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, poleH, 16), blueMat);
-  pole.position.y = POOL_FLOOR_Y + poleH / 2;
-  pole.castShadow = true;
-  pole.receiveShadow = true;
-  root.add(pole);
-
-  // Station-colored collar ring just below the 3-way hub (links stand to HUD card)
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 16), accentMat);
-  collar.position.y = trio.armY - 0.32;
-  root.add(collar);
-
-  // Rounded 3-way top hub
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.44, 16), blueMat);
-  hub.position.y = trio.armY;
-  hub.castShadow = true;
-  root.add(hub);
-  const hubCap = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), blueMat);
-  hubCap.position.y = trio.armY + 0.22;
-  hubCap.scale.y = 0.5;
-  root.add(hubCap);
-
-  // Shared yellow flared cup profile (matching vor-0103_bucket-trio.png)
+  // Flared rounded-bottom profile matching the Vortex Bucket Trio cup
   const cupProfile = [
-    new THREE.Vector2(0.01, -0.52),
-    new THREE.Vector2(0.2, -0.5),
-    new THREE.Vector2(0.29, -0.4),
-    new THREE.Vector2(0.36, -0.15),
-    new THREE.Vector2(0.47, 0.24),
-    new THREE.Vector2(0.56, 0.5),
-    new THREE.Vector2(0.61, 0.53),
-    new THREE.Vector2(0.56, 0.56),
-    new THREE.Vector2(0.49, 0.48),
-    new THREE.Vector2(0.32, -0.36),
-    new THREE.Vector2(0.01, -0.44)
+    new THREE.Vector2(0.01, -0.84),
+    new THREE.Vector2(0.32, -0.82),
+    new THREE.Vector2(0.46, -0.66),
+    new THREE.Vector2(0.58, -0.26),
+    new THREE.Vector2(0.76, 0.36),
+    new THREE.Vector2(0.92, 0.78),
+    new THREE.Vector2(1.0, 0.83),
+    new THREE.Vector2(0.92, 0.88),
+    new THREE.Vector2(0.81, 0.76),
+    new THREE.Vector2(0.51, -0.58),
+    new THREE.Vector2(0.01, -0.72)
   ];
-  const cupGeo = new THREE.LatheGeometry(cupProfile, 24);
-  const armLen = 1.52;
-  const cupWaterGeo = new THREE.CylinderGeometry(0.41, 0.16, 1.0, 16);
-  const cupWaterMat = new THREE.MeshStandardMaterial({
+  const bodyGeo = new THREE.LatheGeometry(cupProfile, 28);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: '#fbbf24',
+    roughness: 0.18,
+    metalness: 0.08,
+    envMapIntensity: 1.35,
+    side: THREE.DoubleSide
+  });
+  const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
+  pivot.add(bodyMesh);
+
+  // Subtle station-colored band ring near the top rim (matches HUD card & pool zone)
+  const band = new THREE.Mesh(
+    new THREE.TorusGeometry(0.84, 0.06, 10, 28),
+    new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.25, metalness: 0.15 })
+  );
+  band.rotation.x = Math.PI / 2;
+  band.position.y = 0.52;
+  pivot.add(band);
+
+  // Side yellow pivot boss/nuts matching the Vortex reference
+  [-1, 1].forEach((side) => {
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.26, 12), bodyMat);
+    nut.rotation.x = Math.PI / 2;
+    nut.position.set(0, -0.04, side * 0.68);
+    pivot.add(nut);
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 10), steelMat);
+    bolt.rotation.x = Math.PI / 2;
+    bolt.position.set(0, -0.04, side * 0.68);
+    pivot.add(bolt);
+  });
+
+  // Interior rising 3D water cylinder tucked cleanly inside the cup wall
+  const waterMatInner = new THREE.MeshStandardMaterial({
     color: '#38bdf8',
     emissive: '#0284c7',
     emissiveIntensity: 0.2,
@@ -1856,96 +1838,19 @@ function createBucketTrioMesh(trio) {
     transparent: true,
     opacity: 0.88
   });
+  const waterMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.26, 1.0, 20), waterMatInner);
+  waterMesh.position.y = -0.68;
+  waterMesh.scale.set(1, 0.01, 1);
+  pivot.add(waterMesh);
 
-  const cups = [];
-  const initialFills = [0.32, 0.68, 0.94];
-  const cupRates = [0.135, 0.125, 0.148];
+  // Invisible hit mesh for easy raycast clicking
+  const hitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.12, 0.78, 2.0, 14),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  pivot.add(hitMesh);
 
-  for (let k = 0; k < 3; k++) {
-    const armAngle = trio.baseRot + k * ((Math.PI * 2) / 3);
-    const armGroup = new THREE.Group();
-    armGroup.position.y = trio.armY;
-    armGroup.rotation.y = armAngle;
-    root.add(armGroup);
-
-    // Horizontal radial arm pointing along +X
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.125, armLen, 12), blueMat);
-    arm.rotation.z = Math.PI / 2;
-    arm.position.x = armLen / 2;
-    arm.castShadow = true;
-    armGroup.add(arm);
-
-    // Curved gooseneck water-feed pipe arching over the bucket mouth
-    const gooseCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.86, 0.06, 0),
-      new THREE.Vector3(1.18, 1.08, 0),
-      new THREE.Vector3(1.48, 1.24, 0),
-      new THREE.Vector3(1.66, 0.92, 0)
-    ]);
-    const goose = new THREE.Mesh(new THREE.TubeGeometry(gooseCurve, 18, 0.048, 8, false), blueMat);
-    goose.castShadow = true;
-    armGroup.add(goose);
-
-    // Animated water stream pouring from gooseneck into the yellow cup
-    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.055, 0.72, 10, 8, true), streamMat);
-    stream.position.set(1.66, 0.56, 0);
-    armGroup.add(stream);
-
-    // Pivoting golden-yellow flared bucket at arm end (tips outward around local Z)
-    const cupPivot = new THREE.Group();
-    cupPivot.position.set(armLen + 0.18, -0.02, 0);
-    armGroup.add(cupPivot);
-
-    const cupMat = new THREE.MeshStandardMaterial({
-      color: '#fbbf24',
-      roughness: 0.18,
-      metalness: 0.08,
-      envMapIntensity: 1.35,
-      side: THREE.DoubleSide
-    });
-    const cupMesh = new THREE.Mesh(cupGeo, cupMat);
-    cupMesh.castShadow = true;
-    cupMesh.receiveShadow = true;
-    cupPivot.add(cupMesh);
-
-    // Yellow pivot boss/nut on the front face of the cup
-    const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 10), cupMat);
-    nut.rotation.x = Math.PI / 2;
-    nut.position.set(0, -0.04, 0.42);
-    cupPivot.add(nut);
-
-    // Interior rising water surface
-    const waterMesh = new THREE.Mesh(cupWaterGeo, cupWaterMat);
-    waterMesh.position.y = -0.44;
-    waterMesh.scale.set(1, 0.01, 1);
-    cupPivot.add(waterMesh);
-
-    // Invisible click hitbox carrying { bucketId, cupIndex }
-    const hitMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.72, 0.52, 1.32, 12),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    hitMesh.userData.bucketId = trio.id;
-    hitMesh.userData.cupIndex = k;
-    cupPivot.add(hitMesh);
-    bucketHitMeshes.push(hitMesh);
-
-    cups.push({
-      index: k,
-      armGroup,
-      pivot: cupPivot,
-      bodyMat: cupMat,
-      waterMesh,
-      streamMesh: stream,
-      fill: initialFills[(k + trio.id) % 3],
-      fillRate: cupRates[(k + trio.id) % 3],
-      state: 'filling',
-      angle: 0,
-      angVel: 0
-    });
-  }
-
-  return { root, cups };
+  return { root, pivot, bodyMat, waterMesh, hitMesh };
 }
 
 // =========================================================
@@ -2046,84 +1951,88 @@ function createHugeBucketMesh() {
 }
 
 // =========================================================
-// Bucket Definitions: 4 Vortex Bucket Trios (Individual) + 1 Huge
+// Bucket Definitions: 4 Small Tower Buckets (Vortex Look) + 1 Huge
 // =========================================================
 const bucketHitMeshes = [];
 const buckets = [
   {
     id: 1,
-    name: 'Trio #1',
+    name: 'Bucket #1',
     shape: 'trio',
     isHuge: false,
     color: '#ff595e',
     accent: '#fbbf24',
-    pos: new THREE.Vector3(-7.6, 0, 2.2),
-    armY: 6.2,
-    baseRot: 0.35,
-    splashCenter: new THREE.Vector3(-7.6, POOL_Y, 2.6),
+    pos: new THREE.Vector3(-7.6, 7.6, 0.5),
+    splashCenter: new THREE.Vector3(-7.6, POOL_Y, 4.4),
     splashRadius: 3.4,
-    fill: 0.5,
+    tipDir: 1,
+    fill: 0.45,
+    fillRate: 0.145,
     valveOpen: true,
     autoTip: false, // Individually controlled by player
     state: 'filling',
-    cups: [],
+    angle: 0,
+    angVel: 0,
     basePoints: 100
   },
   {
     id: 2,
-    name: 'Trio #2',
+    name: 'Bucket #2',
     shape: 'trio',
     isHuge: false,
     color: '#ffca3a',
     accent: '#fde68a',
-    pos: new THREE.Vector3(-4.1, 0, 6.4),
-    armY: 5.2,
-    baseRot: 0.85,
-    splashCenter: new THREE.Vector3(-4.1, POOL_Y, 6.4),
+    pos: new THREE.Vector3(-3.3, 5.4, 2.3),
+    splashCenter: new THREE.Vector3(-3.3, POOL_Y, 5.6),
     splashRadius: 3.4,
+    tipDir: 1,
     fill: 0.72,
+    fillRate: 0.135,
     valveOpen: true,
     autoTip: false,
     state: 'filling',
-    cups: [],
+    angle: 0,
+    angVel: 0,
     basePoints: 110
   },
   {
     id: 3,
-    name: 'Trio #3',
+    name: 'Bucket #3',
     shape: 'trio',
     isHuge: false,
     color: '#8ac926',
     accent: '#bef264',
-    pos: new THREE.Vector3(4.1, 0, 6.4),
-    armY: 5.2,
-    baseRot: 0.2,
-    splashCenter: new THREE.Vector3(4.1, POOL_Y, 6.4),
+    pos: new THREE.Vector3(3.3, 5.4, 2.3),
+    splashCenter: new THREE.Vector3(3.3, POOL_Y, 5.6),
     splashRadius: 3.4,
-    fill: 0.4,
+    tipDir: -1,
+    fill: 0.25,
+    fillRate: 0.14,
     valveOpen: true,
     autoTip: false,
     state: 'filling',
-    cups: [],
+    angle: 0,
+    angVel: 0,
     basePoints: 110
   },
   {
     id: 4,
-    name: 'Trio #4',
+    name: 'Bucket #4',
     shape: 'trio',
     isHuge: false,
     color: '#ff924c',
     accent: '#fdba74',
-    pos: new THREE.Vector3(7.6, 0, 2.2),
-    armY: 6.2,
-    baseRot: 0.7,
-    splashCenter: new THREE.Vector3(7.6, POOL_Y, 2.6),
+    pos: new THREE.Vector3(7.6, 7.6, 0.5),
+    splashCenter: new THREE.Vector3(7.6, POOL_Y, 4.4),
     splashRadius: 3.4,
-    fill: 0.62,
+    tipDir: -1,
+    fill: 0.58,
+    fillRate: 0.125,
     valveOpen: true,
     autoTip: false,
     state: 'filling',
-    cups: [],
+    angle: 0,
+    angVel: 0,
     basePoints: 100
   },
   {
@@ -2152,33 +2061,69 @@ const buckets = [
 ];
 
 buckets.forEach((b) => {
+  const built = b.isHuge
+    ? createHugeBucketMesh()
+    : createVortexBucketMesh(b.color);
+
+  built.root.position.copy(b.pos);
+  built.hitMesh.userData.bucketId = b.id;
+  bucketHitMeshes.push(built.hitMesh);
+  towerGroup.add(built.root);
+
+  b.root = built.root;
+  b.pivot = built.pivot;
+  b.bodyMat = built.bodyMat;
+  b.waterMesh = built.waterMesh;
+
+  // Individual supply pipe & nozzle for each small tower-mounted bucket
   if (!b.isHuge) {
-    const built = createBucketTrioMesh(b);
-    scene.add(built.root);
-    b.root = built.root;
-    b.cups = built.cups;
+    const pipeY = b.pos.y + 1.95;
+    addStrut(new THREE.Vector3(0, pipeY, -3.3), new THREE.Vector3(b.pos.x, pipeY, -3.3), 0.13, pipeMat);
+    addStrut(new THREE.Vector3(b.pos.x, pipeY, -3.3), new THREE.Vector3(b.pos.x, pipeY, b.pos.z), 0.13, pipeMat);
+    addStrut(new THREE.Vector3(b.pos.x, pipeY, b.pos.z), new THREE.Vector3(b.pos.x, pipeY - 0.55, b.pos.z), 0.13, pipeMat);
+
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.25, 10), nozzleMat);
+    nozzle.position.set(b.pos.x, pipeY - 0.62, b.pos.z);
+    towerGroup.add(nozzle);
+
+    // Pipe elbow spheres & red handwheel valve
+    [new THREE.Vector3(b.pos.x, pipeY, -3.3), new THREE.Vector3(b.pos.x, pipeY, b.pos.z)].forEach((ep) => {
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), pipeMat);
+      elbow.position.copy(ep);
+      towerGroup.add(elbow);
+    });
+    const valveWheel = new THREE.Group();
+    valveWheel.position.set(b.pos.x, pipeY + 0.32, (b.pos.z - 3.3) * 0.5);
+    const vRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 8, 16), trussMat);
+    vRim.rotation.x = Math.PI / 2;
+    const vStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 8), steelMat);
+    vStem.position.y = -0.14;
+    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.04), trussMat);
+    valveWheel.add(vRim, vStem, vBar);
+    towerGroup.add(valveWheel);
+    b.valveWheel = valveWheel;
+
+    // Bracket arm behind bucket
+    const anchorX = b.pos.x < 0 ? (b.pos.x < -5 ? -7.2 : -3.2) : (b.pos.x > 5 ? 7.2 : 3.2);
+    addStrut(new THREE.Vector3(anchorX, b.pos.y, -2.5), new THREE.Vector3(b.pos.x, b.pos.y, b.pos.z - 0.68), 0.14, new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.6, roughness: 0.35 }));
+
+    // Pouring stream from nozzle into the yellow Vortex bucket
+    const streamH = 1.65;
+    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, streamH, 16, 12, true), streamMat);
+    stream.position.set(b.pos.x, b.pos.y + 0.55, b.pos.z);
+    towerGroup.add(stream);
+    b.streamMesh = stream;
 
     // Color-matched splash zone target ring on the pool surface
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(b.splashRadius - 0.26, b.splashRadius, 36),
-      new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      new THREE.RingGeometry(b.splashRadius - 0.28, b.splashRadius, 32),
+      new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(b.splashCenter.x, POOL_Y + 0.06, b.splashCenter.z);
     scene.add(ring);
     b.zoneRing = ring;
   } else {
-    const built = createHugeBucketMesh();
-    built.root.position.copy(b.pos);
-    built.hitMesh.userData.bucketId = b.id;
-    bucketHitMeshes.push(built.hitMesh);
-    towerGroup.add(built.root);
-
-    b.root = built.root;
-    b.pivot = built.pivot;
-    b.bodyMat = built.bodyMat;
-    b.waterMesh = built.waterMesh;
-
     const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 2.8, 24, 16, true), streamMat);
     stream.position.set(0, b.pos.y + 1.05, 0);
     towerGroup.add(stream);
@@ -2804,35 +2749,10 @@ function toggleAuto(b) {
   }
 }
 
-const _cupWorldPos = new THREE.Vector3();
-const _cupOutDir = new THREE.Vector3();
+function tipBucket(b) {
+  if (b.state === 'tipping' || b.state === 'warning') return;
 
-function spawnCupSplashStream(cup, amount) {
-  cup.pivot.getWorldPosition(_cupWorldPos);
-  cup.armGroup.getWorldDirection(_cupOutDir);
-  // Arm extends along its local +X, so compute outward direction properly
-  _cupOutDir.set(1, 0, 0).applyQuaternion(cup.armGroup.getWorldQuaternion(dummy.quaternion)).normalize();
-  const count = Math.ceil(amount * 14);
-  for (let i = 0; i < count; i++) {
-    const jitterX = (Math.random() - 0.5) * 0.48;
-    const jitterZ = (Math.random() - 0.5) * 0.48;
-    const outSpeed = 2.0 + Math.random() * 1.9;
-    spawnDrop(
-      _cupWorldPos.x + _cupOutDir.x * 0.42 + jitterX * 0.5,
-      _cupWorldPos.y + 0.16,
-      _cupWorldPos.z + _cupOutDir.z * 0.42 + jitterZ * 0.5,
-      _cupOutDir.x * outSpeed + jitterX * 1.4,
-      0.5 + Math.random() * 1.3,
-      _cupOutDir.z * outSpeed + jitterZ * 1.4,
-      0.42 + Math.random() * 0.35,
-      false
-    );
-  }
-}
-
-function tipBucket(b, cupIndex = null) {
   if (b.isHuge) {
-    if (b.state === 'tipping' || b.state === 'warning') return;
     // Huge Bucket #5 spins up its water-wheel powered brass bell before falling
     b.fill = Math.max(b.fill, 0.45);
     b.state = 'warning';
@@ -2844,65 +2764,7 @@ function tipBucket(b, cupIndex = null) {
     return;
   }
 
-  // Vortex Bucket Trio: tip either a single clicked yellow cup or all 3 cups
-  const targets = cupIndex !== null ? [b.cups[cupIndex]].filter(Boolean) : b.cups;
-  let tippedAny = false;
-  let avgFill = 0;
-
-  targets.forEach((cup) => {
-    if (cup.state === 'tipping') return;
-    if (cup.fill < 0.25) cup.fill = 0.4;
-    avgFill += cup.fill;
-    cup.state = 'tipping';
-    cup.angVel = 3.8;
-    tippedAny = true;
-  });
-
-  if (!tippedAny) return;
-  avgFill /= targets.length;
-  awardTrioSplash(b, avgFill, targets.length > 1 ? 1 : 0.55);
-}
-
-function awardTrioSplash(b, fillSnapshot, scaleFactor = 1) {
-  sound.playSplash(false);
-  addPoolRipple(b.splashCenter.x, b.splashCenter.z, 0.72 * scaleFactor + 0.2);
-
-  let soakedNow = 0;
-  guests.forEach((guest) => {
-    const dx = guest.x - b.splashCenter.x;
-    const dz = guest.z - b.splashCenter.z;
-    if (Math.hypot(dx, dz) <= b.splashRadius && guest.soakedCooldown <= 0) {
-      soakedNow++;
-      guest.jumpTimer = 0.9;
-      guest.soakedCooldown = 0.85;
-      for (let k = 0; k < 6; k++) {
-        spawnDrop(guest.x, 1.1, guest.z, (Math.random() - 0.5) * 4, 2.8 + Math.random() * 2, (Math.random() - 0.5) * 4, 0.5, false);
-      }
-    }
-  });
-
-  if (soakedNow > 0) {
-    totalSoaked += soakedNow;
-    soakedValueEl.textContent = totalSoaked.toLocaleString();
-    combo = Math.min(8, combo + soakedNow);
-    comboTimer = 4.5;
-    const fillFactor = 0.5 + fillSnapshot * 0.75;
-    const gained = Math.round(b.basePoints * fillFactor * scaleFactor * soakedNow * (combo * 0.5));
-    sound.playScore(combo);
-    addScore(
-      gained,
-      new THREE.Vector3(b.splashCenter.x, 2.6, b.splashCenter.z),
-      false,
-      `+${gained} (${soakedNow} soaked!)`
-    );
-    const huge = buckets[4];
-    if (huge.state === 'filling') {
-      huge.fill = Math.min(1, huge.fill + soakedNow * 0.045);
-    }
-  } else {
-    const splashPts = Math.round(25 * fillSnapshot * scaleFactor);
-    addScore(splashPts, new THREE.Vector3(b.splashCenter.x, 2.0, b.splashCenter.z), false, `Splash +${splashPts}`);
-  }
+  executeBucketDump(b);
 }
 
 function executeBucketDump(b) {
@@ -2994,9 +2856,9 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   raycaster.setFromCamera(pointerNDC, camera);
   const hits = raycaster.intersectObjects(bucketHitMeshes, false);
   if (hits.length > 0) {
-    const { bucketId, cupIndex } = hits[0].object.userData;
-    const b = buckets.find((x) => x.id === bucketId);
-    if (b) tipBucket(b, cupIndex !== undefined ? cupIndex : null);
+    const id = hits[0].object.userData.bucketId;
+    const b = buckets.find((x) => x.id === id);
+    if (b) tipBucket(b);
   }
 });
 
@@ -3036,95 +2898,9 @@ window.addEventListener('resize', () => {
 // =========================================================
 function updateBuckets(dt) {
   let hugeWarning = false;
+  wheelDrive = 0;
 
   buckets.forEach((b) => {
-    if (!b.isHuge) {
-      // Update all 3 glossy yellow cups on this Vortex Bucket Trio
-      let maxFill = 0;
-      let anyTipping = false;
-      const isHovered = hoveredBucketId === b.id;
-
-      b.cups.forEach((cup) => {
-        cup.streamMesh.visible = b.valveOpen && cup.state === 'filling';
-
-        if (cup.state === 'filling') {
-          if (b.valveOpen) cup.fill = Math.min(1, cup.fill + cup.fillRate * dt);
-          const lean = Math.max(0, (cup.fill - 0.72) / 0.28);
-          const wobble = cup.fill > 0.88 ? Math.sin(time * 22 + b.id + cup.index) * 0.05 * lean : 0;
-          cup.angle += (lean * 0.24 + wobble - cup.angle) * Math.min(1, dt * 8);
-
-          // Overflow sparkles if manual cup sits at 100%
-          if (!b.autoTip && cup.fill >= 1 && b.valveOpen && Math.random() < 0.14) {
-            spawnCupSplashStream(cup, 0.1);
-          }
-
-          if (cup.fill >= 1 && b.autoTip) {
-            tipBucket(b, cup.index);
-          }
-        } else if (cup.state === 'tipping') {
-          anyTipping = true;
-          const maxAng = 1.98;
-          cup.angVel += 12.0 * dt;
-          cup.angle += cup.angVel * dt;
-
-          if (cup.angle > 0.3 && cup.fill > 0) {
-            const drained = Math.min(cup.fill, 1.55 * dt);
-            cup.fill -= drained;
-            spawnCupSplashStream(cup, drained * 9.5);
-          }
-
-          if (cup.angle >= maxAng) {
-            cup.angle = maxAng;
-            cup.angVel *= -0.18;
-            if (cup.fill <= 0.02) {
-              cup.fill = 0;
-              cup.state = 'returning';
-            }
-          }
-        } else if (cup.state === 'returning') {
-          const acc = -22 * cup.angle - 5.4 * cup.angVel;
-          cup.angVel += acc * dt;
-          cup.angle += cup.angVel * dt;
-          if (Math.abs(cup.angle) < 0.05 && Math.abs(cup.angVel) < 0.08) {
-            cup.angle = 0;
-            cup.angVel = 0;
-            cup.state = 'filling';
-          }
-        }
-
-        // Negative Z rotation tips the cup outward away from the pole
-        cup.pivot.rotation.z = -cup.angle;
-        const h = Math.max(0.01, cup.fill * 0.9);
-        cup.waterMesh.scale.y = h;
-        cup.waterMesh.position.y = -0.44 + h / 2;
-
-        cup.bodyMat.emissive.set(isHovered ? '#ffffff' : '#000000');
-        cup.bodyMat.emissiveIntensity = isHovered ? 0.18 : 0;
-        if (cup.fill > maxFill) maxFill = cup.fill;
-      });
-
-      b.fill = maxFill;
-      b.state = anyTipping ? 'tipping' : 'filling';
-
-      if (b.zoneRing) {
-        const ready = b.fill >= 0.98 && !b.autoTip && !anyTipping;
-        b.zoneRing.material.opacity = ready ? 0.55 + Math.sin(time * 9 + b.id) * 0.28 : 0.32;
-        const sc = ready ? 1.0 + Math.sin(time * 7 + b.id) * 0.06 : 1.0;
-        b.zoneRing.scale.set(sc, sc, 1);
-      }
-
-      const ref = bucketCardRefs.get(b.id);
-      if (ref) {
-        const pct = Math.round(b.fill * 100);
-        ref.pct.textContent = `${pct}%`;
-        ref.bar.style.width = `${pct}%`;
-        ref.card.classList.toggle('is-ready', b.fill >= 0.98 && !anyTipping);
-      }
-      return;
-    }
-
-    // Update HUGE Bucket #5
-    wheelDrive = 0;
     if (b.streamMesh) {
       b.streamMesh.visible = b.valveOpen && b.state === 'filling';
     }
@@ -3137,11 +2913,25 @@ function updateBuckets(dt) {
       // Lean / wobble cue as bucket approaches full
       const lean = Math.max(0, (b.fill - 0.72) / 0.28);
       const wobble = b.fill > 0.88 ? Math.sin(time * 20 + b.id) * 0.045 * lean : 0;
-      const targetAngle = lean * 0.24 + wobble;
+      const targetAngle = lean * (b.isHuge ? 0.24 : 0.22) + wobble;
       b.angle += (targetAngle - b.angle) * Math.min(1, dt * 8);
 
+      // Gentle overflow sparkles if manual bucket is sitting at 100%
+      if (!b.autoTip && b.fill >= 1 && b.valveOpen && Math.random() < 0.25) {
+        spawnDrop(
+          b.pos.x + (Math.random() - 0.5) * 1.2,
+          b.pos.y + 0.75,
+          b.pos.z + 0.75,
+          (Math.random() - 0.5) * 1.2,
+          0.6,
+          0.8,
+          0.42,
+          false
+        );
+      }
+
       // Turn on waterwheel jet once Huge Bucket reaches 84%
-      if (b.fill >= 0.84) {
+      if (b.isHuge && b.fill >= 0.84) {
         hugeWarning = true;
         wheelDrive = 1.0;
       }
@@ -3214,10 +3004,11 @@ function updateBuckets(dt) {
       b.waterMesh.scale.y = Math.max(0.01, b.fill * 3.55);
       b.waterMesh.position.y = -3.9 / 2 + (b.fill * 3.55) / 2 + 0.08;
     } else {
-      b.pivot.rotation.x = b.angle * 0.75;
+      b.pivot.rotation.x = b.angle * 0.78;
       b.pivot.rotation.z = -b.tipDir * b.angle * 0.42;
-      const visualFill = Math.max(0.01, Math.pow(b.fill, 0.7));
-      b.waterMesh.scale.set(visualFill, visualFill, 1);
+      const h = Math.max(0.01, b.fill * 1.42);
+      b.waterMesh.scale.y = h;
+      b.waterMesh.position.y = -0.68 + h / 2;
     }
 
     // Hover glow feedback
