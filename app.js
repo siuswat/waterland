@@ -28,7 +28,7 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 // =========================================================
 class SoundEngine {
   constructor() {
-    this.enabled = false;
+    this.enabled = true;
     this.ctx = null;
   }
 
@@ -51,20 +51,43 @@ class SoundEngine {
   playBell() {
     if (!this.enabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
-    [880, 1320, 1760].forEach((freq, i) => {
+
+    // Resonant brass water-park bell partials
+    const partials = [
+      { freq: 660, gain: 0.16, decay: 1.1 },
+      { freq: 1320, gain: 0.09, decay: 0.9 },
+      { freq: 1760, gain: 0.06, decay: 0.72 },
+      { freq: 2480, gain: 0.04, decay: 0.48 },
+      { freq: 3120, gain: 0.025, decay: 0.34 }
+    ];
+    partials.forEach(({ freq, gain: peak, decay }) => {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.08 / (i + 1), now);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0006, now + decay);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.56);
+      osc.stop(now + decay + 0.03);
     });
+
+    // Crisp metallic clapper strike transient
+    const clickOsc = this.ctx.createOscillator();
+    const clickGain = this.ctx.createGain();
+    clickOsc.type = 'triangle';
+    clickOsc.frequency.setValueAtTime(4200, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(1600, now + 0.025);
+    clickGain.gain.setValueAtTime(0.11, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.032);
+    clickOsc.connect(clickGain);
+    clickGain.connect(this.ctx.destination);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.035);
   }
 
   playSplash(isHuge = false) {
@@ -118,6 +141,13 @@ class SoundEngine {
 }
 
 const sound = new SoundEngine();
+
+// Unlock Web Audio on the very first user interaction (iPadOS / Safari)
+function unlockAudioOnce() {
+  if (sound.enabled) sound.ensureContext();
+}
+window.addEventListener('pointerdown', unlockAudioOnce, { once: true, capture: true });
+window.addEventListener('keydown', unlockAudioOnce, { once: true, capture: true });
 
 // =========================================================
 // Three.js Scene, Camera & Renderer
@@ -781,6 +811,99 @@ const hugeNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 0.45, 1
 hugeNozzle.position.set(0, 14.25, 0);
 towerGroup.add(hugeNozzle);
 
+// 3D Brass Warning Bell mounted beside Huge Bucket #5
+addStrut(new THREE.Vector3(2.65, 11.9, 0), new THREE.Vector3(3.45, 13.7, 0.35), 0.14, new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.7, roughness: 0.3 }));
+addStrut(new THREE.Vector3(2.9, 13.7, 0.35), new THREE.Vector3(3.75, 13.7, 0.35), 0.11, new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.7, roughness: 0.3 }));
+
+const bellMountPos = new THREE.Vector3(3.45, 13.62, 0.35);
+const bellPivot = new THREE.Group();
+bellPivot.position.copy(bellMountPos);
+towerGroup.add(bellPivot);
+
+const brassMat = new THREE.MeshStandardMaterial({
+  color: '#fbbf24',
+  emissive: '#92400e',
+  emissiveIntensity: 0.12,
+  metalness: 0.85,
+  roughness: 0.22
+});
+const bellProfile = [
+  new THREE.Vector2(0.01, 0),
+  new THREE.Vector2(0.22, -0.04),
+  new THREE.Vector2(0.32, -0.2),
+  new THREE.Vector2(0.38, -0.45),
+  new THREE.Vector2(0.48, -0.78),
+  new THREE.Vector2(0.64, -0.98),
+  new THREE.Vector2(0.58, -1.0),
+  new THREE.Vector2(0.42, -0.8),
+  new THREE.Vector2(0.01, -0.08)
+];
+const bellMesh = new THREE.Mesh(new THREE.LatheGeometry(bellProfile, 28), brassMat);
+bellMesh.castShadow = true;
+bellPivot.add(bellMesh);
+
+const bellYoke = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), brassMat);
+bellPivot.add(bellYoke);
+
+const clapperPivot = new THREE.Group();
+clapperPivot.position.set(0, -0.25, 0);
+const clapperStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.7, 8), new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.8, roughness: 0.3 }));
+clapperStem.position.y = -0.35;
+const clapperBall = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), brassMat);
+clapperBall.position.y = -0.72;
+clapperPivot.add(clapperStem, clapperBall);
+bellPivot.add(clapperPivot);
+
+// Golden expanding sound-wave ring shown whenever the bell rings
+const bellWaveMat = new THREE.MeshBasicMaterial({
+  color: '#fde047',
+  transparent: true,
+  opacity: 0,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const bellWaveRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 10, 36), bellWaveMat);
+bellWaveRing.position.set(bellMountPos.x, bellMountPos.y - 0.52, bellMountPos.z);
+towerGroup.add(bellWaveRing);
+
+let bellSwingAngle = 0;
+let bellSwingVel = 0;
+let bellWaveAge = 99;
+let bellWaveDir = 1;
+
+function ringWarningBell() {
+  sound.playBell();
+  bellWaveDir *= -1;
+  bellSwingVel = bellWaveDir * 9.5;
+  bellWaveAge = 0;
+}
+
+function updateWarningBell(dt) {
+  // Damped pendulum swing for the brass bell + counter-swinging clapper
+  const k = 42;
+  const damp = 3.2;
+  const acc = -k * bellSwingAngle - damp * bellSwingVel;
+  bellSwingVel += acc * dt;
+  bellSwingAngle += bellSwingVel * dt;
+  bellPivot.rotation.z = bellSwingAngle;
+  clapperPivot.rotation.z = -bellSwingAngle * 0.45;
+
+  // Brighten brass slightly while ringing
+  const ringGlow = bellWaveAge < 0.7 ? (1 - bellWaveAge / 0.7) * 0.65 : 0;
+  brassMat.emissiveIntensity = 0.12 + ringGlow;
+
+  // Expanding golden sound-wave halo (faces the camera)
+  if (bellWaveAge < 0.75) {
+    bellWaveAge += dt;
+    const t = bellWaveAge / 0.75;
+    bellWaveRing.quaternion.copy(camera.quaternion);
+    bellWaveRing.scale.setScalar(0.85 + t * 2.8);
+    bellWaveMat.opacity = (1 - t) * (1 - t) * 0.9;
+  } else {
+    bellWaveMat.opacity = 0;
+  }
+}
+
 // Two curved 3D Water Slides
 function addSlide(points, color) {
   const curve = new THREE.CatmullRomCurve3(points);
@@ -1132,6 +1255,8 @@ const buckets = [
     valveOpen: true,
     autoTip: true,
     bellCooldown: 0,
+    warningTimer: 0,
+    warningRingStep: 0,
     state: 'filling',
     angle: 0,
     angVel: 0,
@@ -1592,15 +1717,28 @@ function toggleAuto(b) {
 }
 
 function tipBucket(b) {
+  if (b.state === 'tipping' || b.state === 'warning') return;
+
+  // Huge Bucket #5 rings its brass warning bell 3 times before falling
+  if (b.isHuge) {
+    b.fill = Math.max(b.fill, 0.45);
+    b.state = 'warning';
+    b.warningTimer = 1.65;
+    b.warningRingStep = 0;
+    ringWarningBell();
+    return;
+  }
+
+  executeBucketDump(b);
+}
+
+function executeBucketDump(b) {
   if (b.state === 'tipping') return;
   if (b.fill < 0.25) b.fill = 0.35; // allow playful partial splash even when nearly empty
   const fillSnapshot = b.fill;
   b.state = 'tipping';
   b.angVel = b.isHuge ? 2.2 : 3.2;
 
-  if (b.isHuge) {
-    sound.playBell();
-  }
   sound.playSplash(b.isHuge);
   addPoolRipple(b.splashCenter.x, b.splashCenter.z, b.isHuge ? 1.45 : 0.72);
 
@@ -1759,16 +1897,50 @@ function updateBuckets(dt) {
         );
       }
 
-      if (b.isHuge && b.fill >= 0.85) {
+      if (b.isHuge && b.fill >= 0.84) {
         hugeWarning = true;
         if (b.bellCooldown <= 0) {
-          sound.playBell();
-          b.bellCooldown = 0.75;
+          ringWarningBell();
+          b.bellCooldown = 0.85;
         }
       }
 
       if (b.fill >= 1 && b.autoTip) {
         tipBucket(b);
+      }
+    } else if (b.state === 'warning') {
+      hugeWarning = true;
+      b.warningTimer -= dt;
+
+      // Chime #2 and #3 right before the huge bucket falls
+      if (b.warningRingStep < 1 && b.warningTimer <= 1.1) {
+        b.warningRingStep = 1;
+        ringWarningBell();
+      } else if (b.warningRingStep < 2 && b.warningTimer <= 0.55) {
+        b.warningRingStep = 2;
+        ringWarningBell();
+      }
+
+      // Lean forward at the tipping edge with anticipation shudder
+      const targetAngle = 0.34 + Math.sin(time * 28) * 0.04;
+      b.angle += (targetAngle - b.angle) * Math.min(1, dt * 10);
+
+      // Spill a few teaser droplets off the front rim before the big fall
+      if (Math.random() < 0.45) {
+        spawnDrop(
+          b.pos.x + (Math.random() - 0.5) * 3.0,
+          b.pos.y + 1.4,
+          b.pos.z + 2.2,
+          (Math.random() - 0.5) * 1.6,
+          0.4,
+          1.4 + Math.random() * 0.8,
+          0.55,
+          false
+        );
+      }
+
+      if (b.warningTimer <= 0) {
+        executeBucketDump(b);
       }
     } else if (b.state === 'tipping') {
       if (b.isHuge) hugeWarning = true;
@@ -1834,7 +2006,7 @@ function updateBuckets(dt) {
       const pct = Math.round(b.fill * 100);
       ref.pct.textContent = `${pct}%`;
       ref.bar.style.width = `${pct}%`;
-      ref.card.classList.toggle('is-warning', b.isHuge && (b.fill >= 0.85 || b.state === 'tipping'));
+      ref.card.classList.toggle('is-warning', b.isHuge && (b.fill >= 0.84 || b.state === 'warning' || b.state === 'tipping'));
       ref.card.classList.toggle('is-ready', !b.isHuge && b.fill >= 0.98 && b.state === 'filling');
     }
   });
@@ -2148,6 +2320,7 @@ function animate(now) {
     });
 
     updateBuckets(dt);
+    updateWarningBell(dt);
     updateParticles(dt);
     updateFoamAndMist(dt);
     updatePoolWaves(dt);
