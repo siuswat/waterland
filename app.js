@@ -2726,10 +2726,9 @@ function updateBuckets(dt) {
         b.fill = Math.min(1, b.fill + b.fillRate * dt);
       }
 
-      // Lean smoothly as bucket fills; only Huge Bucket #5 wobbles before dumping
+      // Lean smoothly as bucket fills (no shaking)
       const lean = Math.max(0, (b.fill - 0.72) / 0.28);
-      const wobble = b.isHuge && b.fill > 0.88 ? Math.sin(time * 20 + b.id) * 0.045 * lean : 0;
-      const targetAngle = lean * (b.isHuge ? 0.24 : 0.22) + wobble;
+      const targetAngle = lean * (b.isHuge ? 0.24 : 0.22);
       b.angle += (targetAngle - b.angle) * Math.min(1, dt * 8);
 
       // Gentle overflow sparkles if manual bucket is sitting at 100%
@@ -2768,7 +2767,7 @@ function updateBuckets(dt) {
 
       if (b.angle >= maxAng) {
         b.angle = maxAng;
-        b.angVel = b.isHuge ? b.angVel * -0.12 : 0;
+        b.angVel = 0;
         if (b.fill <= 0.02) {
           b.fill = 0;
           b.state = 'returning';
