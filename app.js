@@ -94,7 +94,7 @@ class SoundEngine {
     if (!this.enabled) return;
     this.ensureContext();
     if (!this.ctx) return;
-    const duration = isHuge ? 1.5 : 0.45;
+    const duration = isHuge ? 3.2 : 1.15;
     const bufferSize = Math.floor(this.ctx.sampleRate * duration);
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -2820,7 +2820,7 @@ function executeBucketDump(b) {
   if (b.fill < 0.25) b.fill = 0.35; // allow playful partial splash even when nearly empty
   const fillSnapshot = b.fill;
   b.state = 'tipping';
-  b.angVel = b.isHuge ? 2.2 : 3.2;
+  b.angVel = b.isHuge ? 0.45 : 0.75;
 
   sound.playSplash(b.isHuge);
   addPoolRipple(b.splashCenter.x, b.splashCenter.z, b.isHuge ? 1.45 : 0.72);
@@ -2834,7 +2834,7 @@ function executeBucketDump(b) {
     if (dist <= b.splashRadius && person.soakedCooldown <= 0) {
       soakedNow++;
       if ('playTimer' in person) {
-        person.playTimer = 1.6;
+        person.playTimer = 2.6;
       } else {
         person.jumpTimer = 0.9;
       }
@@ -3012,26 +3012,27 @@ function updateBuckets(dt) {
     } else if (b.state === 'tipping') {
       if (b.isHuge) hugeWarning = true;
       const maxAng = b.isHuge ? 2.15 : 2.05;
-      b.angVel += (b.isHuge ? 6.8 : 10.5) * dt;
+      const maxVel = b.isHuge ? 1.55 : 2.1;
+      b.angVel = Math.min(maxVel, b.angVel + (b.isHuge ? 1.35 : 2.4) * dt);
       b.angle += b.angVel * dt;
 
       if (b.angle > 0.35 && b.fill > 0) {
-        const drained = Math.min(b.fill, (b.isHuge ? 0.72 : 1.45) * dt);
+        const drained = Math.min(b.fill, (b.isHuge ? 0.22 : 0.42) * dt);
         b.fill -= drained;
-        spawnBucketSplashStream(b, drained * 10);
+        spawnBucketSplashStream(b, drained * (b.isHuge ? 24 : 20));
       }
 
       if (b.angle >= maxAng) {
         b.angle = maxAng;
-        b.angVel *= -0.2;
+        b.angVel *= -0.12;
         if (b.fill <= 0.02) {
           b.fill = 0;
           b.state = 'returning';
         }
       }
     } else if (b.state === 'returning') {
-      const k = b.isHuge ? 12 : 20;
-      const damp = b.isHuge ? 4.2 : 5.2;
+      const k = b.isHuge ? 3.2 : 5.5;
+      const damp = b.isHuge ? 2.6 : 3.2;
       const acc = -k * b.angle - damp * b.angVel;
       b.angVel += acc * dt;
       b.angle += b.angVel * dt;
