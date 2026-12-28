@@ -1707,12 +1707,21 @@ function addSlide(points, color, accentColor, launchDeckPos) {
   arch.castShadow = true;
   towerGroup.add(arch);
 
+  const sideSign = Math.sign(launchDeckPos.x) || 1;
   slides.push({
     curve,
     color,
     launchDeckPos: launchDeckPos.clone(),
     exitPoint: curve.getPointAt(1),
-    exitDir: curve.getTangentAt(1).normalize()
+    exitDir: curve.getTangentAt(1).normalize(),
+    queue: [],
+    activeRider: null,
+    launchCooldown: 0,
+    queueSpots: [
+      new THREE.Vector3(sideSign * 6.5, 3.42, -2.05),
+      new THREE.Vector3(sideSign * 5.4, 3.42, -2.55),
+      new THREE.Vector3(sideSign * 4.35, 3.42, -3.15)
+    ]
   });
 }
 
@@ -2444,15 +2453,17 @@ function createPersonMesh({ suitColor, ringColor = null, skinColor, hairColor, w
   rightArm.add(rightMesh);
   bodyRoot.add(leftArm, rightArm);
 
-  // Optional legs (shown clearly on water slide riders!)
+  // Optional articulated legs (straight down while queueing, extended forward while sliding!)
+  const legs = [];
   if (withLegs) {
-    const legGeo = new THREE.CylinderGeometry(0.075, 0.062, 0.48, 8);
+    const legGeo = new THREE.CylinderGeometry(0.075, 0.062, 0.46, 8);
+    legGeo.translate(0, -0.2, 0);
     [-0.11, 0.11].forEach((lx) => {
       const leg = new THREE.Mesh(legGeo, skinMat);
-      leg.position.set(lx, 0.02, 0.22);
-      leg.rotation.x = Math.PI * 0.48;
+      leg.position.set(lx, 0.22, 0);
       leg.castShadow = true;
       bodyRoot.add(leg);
+      legs.push(leg);
     });
   }
 
@@ -2477,7 +2488,7 @@ function createPersonMesh({ suitColor, ringColor = null, skinColor, hairColor, w
     bodyRoot.add(eye);
   });
 
-  return { group: g, bodyRoot, leftArm, rightArm };
+  return { group: g, bodyRoot, leftArm, rightArm, legs };
 }
 
 function createGuest(i) {
@@ -2511,12 +2522,13 @@ function createGuest(i) {
 
 for (let i = 0; i < 10; i++) createGuest(i);
 
-// Create 4 animated riders playing on the 2 open-channel water slides (2 per slide)
+// Create 3 riders per slide (6 total): ONLY 1 slides at a time, others queue up on the deck
 function createSlideRiders() {
-  const riderColors = ['#ef4444', '#a855f7', '#f97316', '#ec4899'];
+  const riderColors = ['#ef4444', '#a855f7', '#06b6d4', '#f97316', '#ec4899', '#22c55e'];
   slides.forEach((slide, sIdx) => {
-    for (let r = 0; r < 2; r++) {
-      const idx = sIdx * 2 + r;
+    slide.launchCooldown = sIdx === 0 ? 0.4 : 1.8; // stagger initial launches
+    for (let r = 0; r < 3; r++) {
+      const idx = sIdx * 3 + r;
       const person = createPersonMesh({
         suitColor: riderColors[idx % riderColors.length],
         ringColor: null,
@@ -2524,20 +2536,25 @@ function createSlideRiders() {
         hairColor: hairColors[(idx + 2) % hairColors.length],
         withLegs: true
       });
+      const spot = slide.queueSpots[r];
+      person.group.position.copy(spot);
       scene.add(person.group);
-      slideRiders.push({
+      const rider = {
         slide,
         mesh: person.group,
         bodyRoot: person.bodyRoot,
         leftArm: person.leftArm,
         rightArm: person.rightArm,
-        state: 'waiting',
-        timer: r * 2.6 + sIdx * 1.1, // staggered launches
+        legs: person.legs,
+        state: 'queued',
+        timer: 0,
         t: 0,
         driftPos: new THREE.Vector3(),
         driftVel: new THREE.Vector3(),
         phase: Math.random() * Math.PI * 2
-      });
+      };
+      slide.queue.push(rider);
+      slideRiders.push(rider);
     }
   });
 }
@@ -2546,25 +2563,74 @@ createSlideRiders();
 
 const _riderPt = new THREE.Vector3();
 const _riderTan = new THREE.Vector3();
+const _queueDir = new THREE.Vector3();
+
+function setRiderLegs(rider, rotX) {
+  rider.legs.forEach((leg) => {
+    leg.rotation.x = rotX;
+  });
+}
 
 function updateSlideRiders(dt) {
+  // Enforce strictly 1 active rider per slide; everyone else queues up on the launch deck
+  slides.forEach((slide) => {
+    slide.launchCooldown = Math.max(0, slide.launchCooldown - dt);
+
+    // Update riders standing/advancing in the queue
+    slide.queue.forEach((rider, qIdx) => {
+      const spot = slide.queueSpots[Math.min(qIdx, slide.queueSpots.length - 1)];
+      _queueDir.subVectors(spot, rider.mesh.position);
+      const flatDist = Math.hypot(_queueDir.x, _queueDir.z);
+
+      rider.mesh.visible = true;
+      rider.bodyRoot.rotation.set(0, 0, 0);
+      setRiderLegs(rider, 0); // standing upright in line
+
+      if (flatDist > 0.04) {
+        const step = Math.min(flatDist, 2.4 * dt);
+        rider.mesh.position.x += (_queueDir.x / flatDist) * step;
+        rider.mesh.position.z += (_queueDir.z / flatDist) * step;
+        rider.mesh.position.y = spot.y + Math.abs(Math.sin(time * 10 + rider.phase)) * 0.08;
+        rider.mesh.rotation.set(0, Math.atan2(_queueDir.x, _queueDir.z), 0);
+        // Walking arm swing
+        rider.leftArm.rotation.z = 0.25;
+        rider.rightArm.rotation.z = -0.25;
+      } else {
+        rider.mesh.position.x = spot.x;
+        rider.mesh.position.z = spot.z;
+        const eagerness = qIdx === 0 ? 0.14 : 0.05;
+        rider.mesh.position.y = spot.y + Math.abs(Math.sin(time * (qIdx === 0 ? 6 : 3.2) + rider.phase)) * eagerness;
+        // Face toward the slide entrance
+        const faceTarget = qIdx === 0 ? slide.exitPoint : slide.queueSpots[qIdx - 1];
+        rider.mesh.rotation.set(0, Math.atan2(faceTarget.x - spot.x, faceTarget.z - spot.z), 0);
+        if (qIdx === 0 && slide.activeRider === null) {
+          rider.leftArm.rotation.z = -0.4;
+          rider.rightArm.rotation.z = -2.3 + Math.sin(time * 8 + rider.phase) * 0.3;
+        } else {
+          rider.leftArm.rotation.z = -0.18;
+          rider.rightArm.rotation.z = 0.18;
+        }
+      }
+    });
+
+    // Launch the front rider ONLY when the slide is completely clear
+    if (slide.activeRider === null && slide.launchCooldown <= 0 && slide.queue.length > 0) {
+      const front = slide.queue[0];
+      const frontSpot = slide.queueSpots[0];
+      const readyDist = Math.hypot(front.mesh.position.x - frontSpot.x, front.mesh.position.z - frontSpot.z);
+      if (readyDist < 0.15) {
+        slide.queue.shift();
+        slide.activeRider = front;
+        front.state = 'sliding';
+        front.t = 0;
+      }
+    }
+  });
+
+  // Update riders currently sliding or splashing down
   slideRiders.forEach((rider) => {
     const { slide } = rider;
-    if (rider.state === 'waiting') {
-      rider.timer -= dt;
-      rider.mesh.visible = true;
-      rider.mesh.position.copy(slide.launchDeckPos);
-      rider.mesh.position.y += Math.abs(Math.sin(time * 5 + rider.phase)) * 0.14;
-      rider.mesh.rotation.set(0, Math.atan2(slide.exitDir.x, slide.exitDir.z) * 0.5, 0);
-      rider.bodyRoot.rotation.set(0, 0, 0);
-      // Friendly wave while waiting turn
-      rider.leftArm.rotation.z = 0.25;
-      rider.rightArm.rotation.z = -2.4 + Math.sin(time * 8 + rider.phase) * 0.4;
-      if (rider.timer <= 0) {
-        rider.state = 'sliding';
-        rider.t = 0;
-      }
-    } else if (rider.state === 'sliding') {
+    if (rider.state === 'sliding') {
       // Accelerate down the slippery wet flume
       const speed = 0.34 + rider.t * 0.48;
       rider.t += speed * dt;
@@ -2574,8 +2640,9 @@ function updateSlideRiders(dt) {
 
       rider.mesh.position.set(_riderPt.x, _riderPt.y - 0.54, _riderPt.z);
       rider.mesh.rotation.set(0, Math.atan2(_riderTan.x, _riderTan.z), 0);
-      // Lean back joyfully inside the U-channel trough
+      // Lean back joyfully inside the U-channel trough with legs extended forward
       rider.bodyRoot.rotation.set(-0.52, 0, 0);
+      setRiderLegs(rider, -Math.PI * 0.42);
       // Both arms thrown straight up in excitement!
       rider.leftArm.rotation.z = -2.75 + Math.sin(time * 16 + rider.phase) * 0.22;
       rider.rightArm.rotation.z = 2.75 - Math.sin(time * 16 + rider.phase) * 0.22;
@@ -2595,7 +2662,9 @@ function updateSlideRiders(dt) {
       }
 
       if (rider.t >= 1) {
-        // Big splashdown into the pool!
+        // Big splashdown into the pool — slide is now clear for next queued rider!
+        slide.activeRider = null;
+        slide.launchCooldown = 0.55;
         rider.state = 'splashdown';
         rider.timer = 2.2;
         rider.driftPos.set(slide.exitPoint.x, POOL_Y - 0.15, slide.exitPoint.z);
@@ -2626,12 +2695,16 @@ function updateSlideRiders(dt) {
         Math.min(11.8, rider.driftPos.z)
       );
       rider.bodyRoot.rotation.set(0, 0, 0);
+      setRiderLegs(rider, 0);
       rider.leftArm.rotation.z = -2.0 + Math.sin(time * 10 + rider.phase) * 0.35;
       rider.rightArm.rotation.z = 2.0 - Math.sin(time * 10 + rider.phase) * 0.35;
 
       if (rider.timer <= 0) {
-        rider.state = 'waiting';
-        rider.timer = 1.4 + Math.random() * 1.4;
+        // Rejoin the back of the queue on the deck
+        rider.state = 'queued';
+        slide.queue.push(rider);
+        const backSpot = slide.queueSpots[Math.min(slide.queue.length - 1, slide.queueSpots.length - 1)];
+        rider.mesh.position.copy(backSpot);
       }
     }
   });
