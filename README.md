@@ -37,4 +37,4 @@ An FPS badge shows the current frame rate. If the device throttles (e.g. a fanle
 
 ## Gameplay
 
-Soak the 3D park guests strolling beneath the 4 splash zones to earn **Score**, build **Combos**, and help charge **HUGE Bucket #5** faster for a massive park-wide splash bonus!
+Soak the 3D park guests and playful children with water-wings rushing beneath the 4 small bucket splash zones to earn **Score** and build **Combos**. **HUGE Bucket #5** fills strictly from its own overhead water pipe and rings its water-wheel powered brass bell before unleashing a park-wide splash bonus!

@@ -2465,6 +2465,54 @@ function createGuest(i) {
   });
 }
 
+const waterWingMat = new THREE.MeshStandardMaterial({ color: '#fb923c', roughness: 0.28, metalness: 0.08 });
+const children = [];
+
+function createChild(i) {
+  const homeBucketIdx = i % 4;
+  const homeBucket = buckets[homeBucketIdx];
+  const angle = (i / 6) * Math.PI * 2;
+  const person = createPersonMesh({
+    suitColor: ['#f43f5e', '#38bdf8', '#facc15', '#22c55e', '#a855f7', '#fb923c'][i % 6],
+    ringColor: ['#fde047', '#f472b6', '#4ade80', '#38bdf8', '#fb923c', '#c084fc'][i % 6],
+    skinColor: skinColors[(i + 1) % skinColors.length],
+    hairColor: hairColors[(i + 3) % hairColors.length],
+    withLegs: false
+  });
+  // Bright inflatable water-wings (arm floaties) so kids read clearly!
+  const wingGeo = new THREE.TorusGeometry(0.11, 0.055, 8, 14);
+  wingGeo.rotateX(Math.PI / 2);
+  [person.leftArm, person.rightArm].forEach((arm) => {
+    const wing = new THREE.Mesh(wingGeo, waterWingMat);
+    wing.position.y = -0.14;
+    wing.castShadow = true;
+    arm.add(wing);
+  });
+  person.group.scale.setScalar(0.72);
+  const startX = homeBucket.splashCenter.x + Math.cos(angle) * 1.1;
+  const startZ = homeBucket.splashCenter.z + Math.sin(angle) * 1.1;
+  person.group.position.set(startX, POOL_Y, startZ);
+  scene.add(person.group);
+
+  children.push({
+    mesh: person.group,
+    leftArm: person.leftArm,
+    rightArm: person.rightArm,
+    x: startX,
+    z: startZ,
+    homeBucketIdx,
+    offsetAngle: (i % 2 === 0 ? -0.65 : 0.65) + (Math.random() - 0.5) * 0.4,
+    offsetRadius: 0.9 + (i % 3) * 0.32,
+    speed: 2.35 + Math.random() * 0.55,
+    playTimer: 0,
+    soakedCooldown: 0,
+    switchTimer: 3.5 + Math.random() * 3.5,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+for (let i = 0; i < 6; i++) createChild(i);
+
 for (let i = 0; i < 10; i++) createGuest(i);
 
 // Create 3 riders per slide (6 total): ONLY 1 slides at a time, others queue up on the deck
@@ -2777,19 +2825,23 @@ function executeBucketDump(b) {
   sound.playSplash(b.isHuge);
   addPoolRipple(b.splashCenter.x, b.splashCenter.z, b.isHuge ? 1.45 : 0.72);
 
-  // Check soaked guests when the bucket dumps
+  // Check soaked guests AND children playing under the bucket
   let soakedNow = 0;
-  guests.forEach((guest) => {
-    const dx = guest.x - b.splashCenter.x;
-    const dz = guest.z - b.splashCenter.z;
+  [...guests, ...children].forEach((person) => {
+    const dx = person.x - b.splashCenter.x;
+    const dz = person.z - b.splashCenter.z;
     const dist = Math.hypot(dx, dz);
-    if (dist <= b.splashRadius && guest.soakedCooldown <= 0) {
+    if (dist <= b.splashRadius && person.soakedCooldown <= 0) {
       soakedNow++;
-      guest.jumpTimer = 0.9;
-      guest.soakedCooldown = b.isHuge ? 1.5 : 0.85;
-      // Burst sparkles around happy soaked guest
+      if ('playTimer' in person) {
+        person.playTimer = 1.6;
+      } else {
+        person.jumpTimer = 0.9;
+      }
+      person.soakedCooldown = b.isHuge ? 1.5 : 0.85;
+      // Burst sparkles around happy soaked person
       for (let k = 0; k < 6; k++) {
-        spawnDrop(guest.x, 1.1, guest.z, (Math.random() - 0.5) * 4, 2.8 + Math.random() * 2, (Math.random() - 0.5) * 4, 0.5, false);
+        spawnDrop(person.x, 1.0, person.z, (Math.random() - 0.5) * 4, 2.8 + Math.random() * 2, (Math.random() - 0.5) * 4, 0.45, false);
       }
     }
   });
@@ -2808,14 +2860,6 @@ function executeBucketDump(b) {
       b.isHuge,
       b.isHuge ? `🌊 MEGA +${gained}! (${soakedNow})` : `+${gained} (${soakedNow} soaked!)`
     );
-
-    // Soaking guests with the 4 small buckets helps charge the 5th HUGE bucket!
-    if (!b.isHuge) {
-      const huge = buckets[4];
-      if (huge.state === 'filling') {
-        huge.fill = Math.min(1, huge.fill + soakedNow * 0.045);
-      }
-    }
   } else {
     const splashPts = Math.round(20 * fillSnapshot);
     addScore(splashPts, new THREE.Vector3(b.splashCenter.x, 1.8, b.splashCenter.z), false, `Splash +${splashPts}`);
@@ -3152,6 +3196,106 @@ function updateGuests(dt) {
   });
 }
 
+function updateChildren(dt) {
+  const smallBuckets = buckets.slice(0, 4);
+  const pouringIndices = [];
+  smallBuckets.forEach((b, idx) => {
+    if (b.state === 'tipping') pouringIndices.push(idx);
+  });
+
+  children.forEach((child, idx) => {
+    if (child.soakedCooldown > 0) child.soakedCooldown -= dt;
+    if (child.playTimer > 0) child.playTimer -= dt;
+
+    // Pick target small bucket: rush excitedly under any actively pouring small bucket!
+    let targetBucketIdx = child.homeBucketIdx;
+    let targetIsPouring = false;
+
+    if (pouringIndices.length > 0) {
+      // Choose the closest pouring small bucket (or assigned one if it's pouring)
+      if (pouringIndices.includes(child.homeBucketIdx)) {
+        targetBucketIdx = child.homeBucketIdx;
+      } else {
+        let bestIdx = pouringIndices[0];
+        let bestDist = Infinity;
+        pouringIndices.forEach((pIdx) => {
+          const bc = smallBuckets[pIdx].splashCenter;
+          const d = Math.hypot(child.x - bc.x, child.z - bc.z);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = pIdx;
+          }
+        });
+        targetBucketIdx = bestIdx;
+      }
+      targetIsPouring = true;
+    } else {
+      // Occasionally stroll between the 4 small bucket splash zones waiting for a pour
+      child.switchTimer -= dt;
+      if (child.switchTimer <= 0) {
+        child.switchTimer = 4.0 + Math.random() * 4.5;
+        child.homeBucketIdx = (child.homeBucketIdx + 1 + Math.floor(Math.random() * 2)) % 4;
+      }
+      // If another small bucket is nearly full (>= 85%), gather under it eagerly!
+      const nearlyFullIdx = smallBuckets.findIndex((b) => b.fill >= 0.85 && b.state === 'filling');
+      if (nearlyFullIdx !== -1 && idx % 2 === nearlyFullIdx % 2) {
+        targetBucketIdx = nearlyFullIdx;
+      } else {
+        targetBucketIdx = child.homeBucketIdx;
+      }
+    }
+
+    const tb = smallBuckets[targetBucketIdx];
+    const tx = tb.splashCenter.x + Math.cos(child.offsetAngle + (targetIsPouring ? Math.sin(time * 2 + child.phase) * 0.45 : 0)) * (targetIsPouring ? 0.72 + (idx % 2) * 0.48 : child.offsetRadius);
+    const tz = tb.splashCenter.z + Math.sin(child.offsetAngle + (targetIsPouring ? Math.cos(time * 2 + child.phase) * 0.45 : 0)) * (targetIsPouring ? 0.72 + (idx % 2) * 0.48 : child.offsetRadius);
+
+    const dx = tx - child.x;
+    const dz = tz - child.z;
+    const dist = Math.hypot(dx, dz);
+    const moveSpeed = targetIsPouring ? child.speed * 1.45 : child.speed * 0.75;
+
+    if (dist > 0.12) {
+      const step = Math.min(dist, moveSpeed * dt);
+      child.x += (dx / dist) * step;
+      child.z += (dz / dist) * step;
+      child.mesh.position.x = child.x;
+      child.mesh.position.z = child.z;
+      child.mesh.rotation.y = Math.atan2(dx, dz);
+    }
+
+    const celebrating = targetIsPouring || child.playTimer > 0;
+    if (celebrating) {
+      // Excited bouncing, spinning, arms straight up under the waterfall!
+      const hop = Math.abs(Math.sin(time * 9.5 + child.phase)) * 0.68;
+      child.mesh.position.y = POOL_Y + hop;
+      child.mesh.rotation.y += dt * 5.2;
+      child.leftArm.rotation.z = -2.65 + Math.sin(time * 20 + child.phase) * 0.28;
+      child.rightArm.rotation.z = 2.65 - Math.sin(time * 20 + child.phase) * 0.28;
+
+      if (Math.random() < 0.28) {
+        spawnDrop(
+          child.x + (Math.random() - 0.5) * 0.45,
+          POOL_Y + 0.25,
+          child.z + (Math.random() - 0.5) * 0.45,
+          (Math.random() - 0.5) * 2.8,
+          1.4 + Math.random() * 1.6,
+          (Math.random() - 0.5) * 2.8,
+          0.32,
+          false
+        );
+      }
+      if (Math.random() < 0.04) {
+        addPoolRipple(child.x, child.z, 0.24);
+      }
+    } else {
+      // Cheerful bobbing & splashing while waiting for the next pour
+      child.mesh.position.y = POOL_Y + Math.abs(Math.sin(time * 4.2 + child.phase)) * 0.14;
+      child.leftArm.rotation.z = -0.6 + Math.sin(time * 5 + child.phase) * 0.25;
+      child.rightArm.rotation.z = 0.6 - Math.sin(time * 5 + child.phase) * 0.25;
+    }
+  });
+}
+
 // =========================================================
 // Rendering Pipeline: reflection + refraction passes, bloom,
 // Ultra / High modes and automatic quality adjustment
@@ -3357,6 +3501,7 @@ function animate(now) {
     updateFoamAndMist(dt);
     updatePoolWaves(dt);
     updateGuests(dt);
+    updateChildren(dt);
     updateSlideRiders(dt);
   }
 
