@@ -1265,99 +1265,6 @@ const hugeNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 0.45, 1
 hugeNozzle.position.set(0, 14.25, 0);
 towerGroup.add(hugeNozzle);
 
-// 3D Brass Warning Bell mounted beside Huge Bucket #5
-addStrut(new THREE.Vector3(2.65, 11.9, 0), new THREE.Vector3(3.45, 13.7, 0.35), 0.14, new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.7, roughness: 0.3 }));
-addStrut(new THREE.Vector3(2.9, 13.7, 0.35), new THREE.Vector3(3.75, 13.7, 0.35), 0.11, new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.7, roughness: 0.3 }));
-
-const bellMountPos = new THREE.Vector3(3.45, 13.62, 0.35);
-const bellPivot = new THREE.Group();
-bellPivot.position.copy(bellMountPos);
-towerGroup.add(bellPivot);
-
-const brassMat = new THREE.MeshStandardMaterial({
-  color: '#fbbf24',
-  emissive: '#92400e',
-  emissiveIntensity: 0.12,
-  metalness: 0.85,
-  roughness: 0.22
-});
-const bellProfile = [
-  new THREE.Vector2(0.01, 0),
-  new THREE.Vector2(0.22, -0.04),
-  new THREE.Vector2(0.32, -0.2),
-  new THREE.Vector2(0.38, -0.45),
-  new THREE.Vector2(0.48, -0.78),
-  new THREE.Vector2(0.64, -0.98),
-  new THREE.Vector2(0.58, -1.0),
-  new THREE.Vector2(0.42, -0.8),
-  new THREE.Vector2(0.01, -0.08)
-];
-const bellMesh = new THREE.Mesh(new THREE.LatheGeometry(bellProfile, 28), brassMat);
-bellMesh.castShadow = true;
-bellPivot.add(bellMesh);
-
-const bellYoke = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), brassMat);
-bellPivot.add(bellYoke);
-
-const clapperPivot = new THREE.Group();
-clapperPivot.position.set(0, -0.25, 0);
-const clapperStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.7, 8), new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.8, roughness: 0.3 }));
-clapperStem.position.y = -0.35;
-const clapperBall = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), brassMat);
-clapperBall.position.y = -0.72;
-clapperPivot.add(clapperStem, clapperBall);
-bellPivot.add(clapperPivot);
-
-// Golden expanding sound-wave ring shown whenever the bell rings
-const bellWaveMat = new THREE.MeshBasicMaterial({
-  color: '#fde047',
-  transparent: true,
-  opacity: 0,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false
-});
-const bellWaveRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 10, 36), bellWaveMat);
-bellWaveRing.position.set(bellMountPos.x, bellMountPos.y - 0.52, bellMountPos.z);
-towerGroup.add(bellWaveRing);
-
-let bellSwingAngle = 0;
-let bellSwingVel = 0;
-let bellWaveAge = 99;
-let bellWaveDir = 1;
-
-function ringWarningBell() {
-  sound.playBell();
-  bellWaveDir *= -1;
-  bellSwingVel = bellWaveDir * 9.5;
-  bellWaveAge = 0;
-}
-
-function updateWarningBell(dt) {
-  // Damped pendulum swing for the brass bell + counter-swinging clapper
-  const k = 42;
-  const damp = 3.2;
-  const acc = -k * bellSwingAngle - damp * bellSwingVel;
-  bellSwingVel += acc * dt;
-  bellSwingAngle += bellSwingVel * dt;
-  bellPivot.rotation.z = bellSwingAngle;
-  clapperPivot.rotation.z = -bellSwingAngle * 0.45;
-
-  // Brighten brass slightly while ringing
-  const ringGlow = bellWaveAge < 0.7 ? (1 - bellWaveAge / 0.7) * 0.65 : 0;
-  brassMat.emissiveIntensity = 0.12 + ringGlow;
-
-  // Expanding golden sound-wave halo (faces the camera)
-  if (bellWaveAge < 0.75) {
-    bellWaveAge += dt;
-    const t = bellWaveAge / 0.75;
-    bellWaveRing.quaternion.copy(camera.quaternion);
-    bellWaveRing.scale.setScalar(0.85 + t * 2.8);
-    bellWaveMat.opacity = (1 - t) * (1 - t) * 0.9;
-  } else {
-    bellWaveMat.opacity = 0;
-  }
-}
-
 // Animated pouring-water streams & slide water ribbon material
 const streamMat = new THREE.ShaderMaterial({
   uniforms: { uTime: waterUniforms.uTime },
@@ -1397,6 +1304,256 @@ const streamMat = new THREE.ShaderMaterial({
     }
   `
 });
+
+// =========================================================
+// 3D Water-Wheel Water-Powered Warning Bell
+// (overhead water jet → 8-paddle wooden wheel → cam striker → brass bell)
+// =========================================================
+const wheelCenter = new THREE.Vector3(4.55, 12.85, 0.25);
+const bellMountPos = new THREE.Vector3(3.18, 13.68, 0.25);
+
+// Cantilever steel mounting frame anchored to Huge Bucket's right A-frame
+addStrut(new THREE.Vector3(2.65, 11.9, 0), new THREE.Vector3(4.55, 12.85, 0.25), 0.14, steelMat);
+addStrut(new THREE.Vector3(2.65, 11.9, 0), new THREE.Vector3(3.18, 13.72, 0.25), 0.12, steelMat);
+addStrut(new THREE.Vector3(2.95, 13.72, 0.25), new THREE.Vector3(3.95, 13.72, 0.25), 0.11, steelMat);
+addStrut(new THREE.Vector3(3.85, 13.72, 0.25), new THREE.Vector3(3.85, 13.05, 0.25), 0.1, steelMat);
+
+// Overhead blue water supply pipe & spout feeding the waterwheel paddles
+addStrut(new THREE.Vector3(0, 14.95, -3.3), new THREE.Vector3(5.2, 14.95, -3.3), 0.12, pipeMat);
+addStrut(new THREE.Vector3(5.2, 14.95, -3.3), new THREE.Vector3(5.2, 14.95, 0.25), 0.12, pipeMat);
+addStrut(new THREE.Vector3(5.2, 14.95, 0.25), new THREE.Vector3(5.2, 14.32, 0.25), 0.12, pipeMat);
+[new THREE.Vector3(5.2, 14.95, -3.3), new THREE.Vector3(5.2, 14.95, 0.25)].forEach((ep) => {
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), pipeMat);
+  elbow.position.copy(ep);
+  towerGroup.add(elbow);
+});
+const wheelNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.28, 12), nozzleMat);
+wheelNozzle.position.set(5.2, 14.24, 0.25);
+towerGroup.add(wheelNozzle);
+
+// Animated pouring water jet driving the descending right-side paddles
+const wheelStreamMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.06, 0.095, 1.35, 12, 8, true),
+  streamMat
+);
+wheelStreamMesh.position.set(5.2, 13.52, 0.25);
+wheelStreamMesh.visible = false;
+towerGroup.add(wheelStreamMesh);
+
+// 8-Paddle Wooden & Brass Waterwheel (rotates around local Z so face is visible from front)
+const wheelGroup = new THREE.Group();
+wheelGroup.position.copy(wheelCenter);
+towerGroup.add(wheelGroup);
+
+const brassMat = new THREE.MeshStandardMaterial({
+  color: '#fbbf24',
+  emissive: '#92400e',
+  emissiveIntensity: 0.12,
+  metalness: 0.85,
+  roughness: 0.22
+});
+const wheelWoodMat = new THREE.MeshStandardMaterial({
+  map: woodPlankTex.map,
+  bumpMap: woodPlankTex.bumpMap,
+  bumpScale: 0.03,
+  roughness: 0.65
+});
+
+// Twin wooden outer rims
+[-0.2, 0.2].forEach((rz) => {
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.065, 10, 28), wheelWoodMat);
+  rim.position.z = rz;
+  rim.castShadow = true;
+  wheelGroup.add(rim);
+});
+
+// Central steel axle & brass hub cap
+const wheelAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.68, 14), steelMat);
+wheelAxle.rotation.x = Math.PI / 2;
+wheelGroup.add(wheelAxle);
+const wheelHubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.56, 16), brassMat);
+wheelHubCap.rotation.x = Math.PI / 2;
+wheelGroup.add(wheelHubCap);
+
+// 8 spokes + 8 angled wooden water-catching paddle scoops
+for (let i = 0; i < 8; i++) {
+  const ang = (i / 8) * Math.PI * 2;
+  const spokePivot = new THREE.Group();
+  spokePivot.rotation.z = ang;
+
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.09, 0.1), wheelWoodMat);
+  spoke.castShadow = true;
+  spokePivot.add(spoke);
+
+  // Outer paddle scoop mounted near rim (angled to catch water from above)
+  const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.075, 0.52), wheelWoodMat);
+  paddle.position.set(0.92, 0, 0);
+  paddle.rotation.z = 0.28;
+  paddle.castShadow = true;
+  spokePivot.add(paddle);
+
+  wheelGroup.add(spokePivot);
+}
+
+// 2 brass cam pins mounted 180° apart to strike the bell hammer twice per revolution
+[0, Math.PI].forEach((ang) => {
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.36, 10), brassMat);
+  pin.rotation.x = Math.PI / 2;
+  pin.position.set(Math.cos(ang) * 0.62, Math.sin(ang) * 0.62, 0.24);
+  wheelGroup.add(pin);
+});
+
+// Cam-driven Striker Hammer pivoting between the waterwheel and the brass bell
+const hammerPivot = new THREE.Group();
+hammerPivot.position.set(3.85, 13.05, 0.25);
+towerGroup.add(hammerPivot);
+
+const hammerHub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.22, 10), steelMat);
+hammerHub.rotation.x = Math.PI / 2;
+hammerPivot.add(hammerHub);
+
+const hammerArm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.07), steelMat);
+hammerArm.position.set(-0.26, 0.04, 0);
+hammerPivot.add(hammerArm);
+
+const hammerHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), brassMat);
+hammerHead.position.set(-0.52, 0.06, 0);
+hammerHead.castShadow = true;
+hammerPivot.add(hammerHead);
+
+// Swinging Brass Warning Bell
+const bellPivot = new THREE.Group();
+bellPivot.position.copy(bellMountPos);
+towerGroup.add(bellPivot);
+
+const bellProfile = [
+  new THREE.Vector2(0.01, 0),
+  new THREE.Vector2(0.22, -0.04),
+  new THREE.Vector2(0.32, -0.2),
+  new THREE.Vector2(0.38, -0.45),
+  new THREE.Vector2(0.48, -0.78),
+  new THREE.Vector2(0.64, -0.98),
+  new THREE.Vector2(0.58, -1.0),
+  new THREE.Vector2(0.42, -0.8),
+  new THREE.Vector2(0.01, -0.08)
+];
+const bellMesh = new THREE.Mesh(new THREE.LatheGeometry(bellProfile, 28), brassMat);
+bellMesh.castShadow = true;
+bellPivot.add(bellMesh);
+
+const bellYoke = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), brassMat);
+bellPivot.add(bellYoke);
+
+const clapperPivot = new THREE.Group();
+clapperPivot.position.set(0, -0.25, 0);
+const clapperStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.7, 8), steelMat);
+clapperStem.position.y = -0.35;
+const clapperBall = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), brassMat);
+clapperBall.position.y = -0.72;
+clapperPivot.add(clapperStem, clapperBall);
+bellPivot.add(clapperPivot);
+
+// Golden expanding sound-wave ring shown whenever the bell rings
+const bellWaveMat = new THREE.MeshBasicMaterial({
+  color: '#fde047',
+  transparent: true,
+  opacity: 0,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const bellWaveRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 10, 36), bellWaveMat);
+bellWaveRing.position.set(bellMountPos.x, bellMountPos.y - 0.52, bellMountPos.z);
+towerGroup.add(bellWaveRing);
+
+let bellSwingAngle = 0;
+let bellSwingVel = 0;
+let bellWaveAge = 99;
+let wheelDrive = 0; // 0 = off, 1.0 = steady warning (>=84%), 1.9 = rapid pre-fall countdown
+let wheelAngle = 0;
+let wheelAngVel = 0;
+let wheelStrikeAccum = 0;
+let hammerKick = 0;
+
+function ringWarningBell() {
+  sound.playBell();
+  bellSwingVel = -9.5; // bell recoils left away from the right-side striker hammer
+  bellWaveAge = 0;
+  hammerKick = 1.0;
+}
+
+function updateWarningBell(dt) {
+  // Show overhead water jet only while waterwheel is powered
+  const powered = wheelDrive > 0;
+  wheelStreamMesh.visible = powered;
+  if (powered) {
+    const jetScale = 0.8 + wheelDrive * 0.22;
+    wheelStreamMesh.scale.set(jetScale, 1, jetScale);
+    // Spin wheel clockwise (negative Z) so right-side paddles drop under the jet
+    const targetSpeed = -wheelDrive * 3.6;
+    wheelAngVel += (targetSpeed - wheelAngVel) * Math.min(1, dt * 4.5);
+
+    // Spray glistening droplets off the wet spinning paddles
+    if (Math.random() < 0.55) {
+      spawnDrop(
+        5.2 + (Math.random() - 0.5) * 0.45,
+        12.55 + (Math.random() - 0.5) * 0.65,
+        0.25 + (Math.random() - 0.5) * 0.35,
+        0.8 + Math.random() * 1.4,
+        -0.4 + Math.random() * 1.1,
+        (Math.random() - 0.5) * 1.2,
+        0.38,
+        false
+      );
+    }
+  } else {
+    // Coast smoothly to a stop via bearing friction
+    wheelAngVel *= Math.max(0, 1 - dt * 1.8);
+    if (Math.abs(wheelAngVel) < 0.02) wheelAngVel = 0;
+  }
+
+  const deltaAngle = wheelAngVel * dt;
+  wheelAngle += deltaAngle;
+  wheelGroup.rotation.z = wheelAngle;
+
+  // Each cam pin hits the hammer every half revolution (π radians)
+  if (powered && Math.abs(wheelAngVel) > 0.4) {
+    wheelStrikeAccum += Math.abs(deltaAngle);
+    if (wheelStrikeAccum >= Math.PI) {
+      wheelStrikeAccum -= Math.PI;
+      ringWarningBell();
+    }
+  }
+
+  // Striker hammer animation: cock back smoothly, snap onto bell rim on strike
+  hammerKick = Math.max(0, hammerKick - dt * 4.2);
+  const cockAmount = powered ? Math.pow((wheelStrikeAccum % Math.PI) / Math.PI, 2) * 0.38 : 0;
+  const hammerAngle = hammerKick > 0.55 ? 0.14 : -cockAmount;
+  hammerPivot.rotation.z += (hammerAngle - hammerPivot.rotation.z) * Math.min(1, dt * 22);
+
+  // Damped pendulum swing for the brass bell + counter-swinging clapper
+  const k = 42;
+  const damp = 3.2;
+  const acc = -k * bellSwingAngle - damp * bellSwingVel;
+  bellSwingVel += acc * dt;
+  bellSwingAngle += bellSwingVel * dt;
+  bellPivot.rotation.z = bellSwingAngle;
+  clapperPivot.rotation.z = -bellSwingAngle * 0.45;
+
+  // Brighten brass slightly while ringing
+  const ringGlow = bellWaveAge < 0.7 ? (1 - bellWaveAge / 0.7) * 0.65 : 0;
+  brassMat.emissiveIntensity = 0.12 + ringGlow;
+
+  // Expanding golden sound-wave halo (faces the camera)
+  if (bellWaveAge < 0.75) {
+    bellWaveAge += dt;
+    const t = bellWaveAge / 0.75;
+    bellWaveRing.quaternion.copy(camera.quaternion);
+    bellWaveRing.scale.setScalar(0.85 + t * 2.8);
+    bellWaveMat.opacity = (1 - t) * (1 - t) * 0.9;
+  } else {
+    bellWaveMat.opacity = 0;
+  }
+}
 
 // Two Open-Channel Curved 3D Fiberglass Water Slides (U-trough + water ribbon + supports)
 const slides = [];
@@ -2603,11 +2760,13 @@ function spawnCupSplashStream(cup, amount) {
 function tipBucket(b, cupIndex = null) {
   if (b.isHuge) {
     if (b.state === 'tipping' || b.state === 'warning') return;
-    // Huge Bucket #5 rings its brass warning bell 3 times before falling
+    // Huge Bucket #5 spins up its water-wheel powered brass bell before falling
     b.fill = Math.max(b.fill, 0.45);
     b.state = 'warning';
-    b.warningTimer = 1.65;
-    b.warningRingStep = 0;
+    b.warningTimer = 2.0;
+    wheelDrive = 1.9;
+    wheelAngVel = -5.8;
+    wheelStrikeAccum = 0;
     ringWarningBell();
     return;
   }
@@ -2892,7 +3051,7 @@ function updateBuckets(dt) {
     }
 
     // Update HUGE Bucket #5
-    if (b.bellCooldown > 0) b.bellCooldown -= dt;
+    wheelDrive = 0;
     if (b.streamMesh) {
       b.streamMesh.visible = b.valveOpen && b.state === 'filling';
     }
@@ -2905,29 +3064,13 @@ function updateBuckets(dt) {
       // Lean / wobble cue as bucket approaches full
       const lean = Math.max(0, (b.fill - 0.72) / 0.28);
       const wobble = b.fill > 0.88 ? Math.sin(time * 20 + b.id) * 0.045 * lean : 0;
-      const targetAngle = lean * (b.isHuge ? 0.24 : 0.22) + wobble;
+      const targetAngle = lean * 0.24 + wobble;
       b.angle += (targetAngle - b.angle) * Math.min(1, dt * 8);
 
-      // Gentle overflow sparkles if manual bucket is sitting at 100%
-      if (!b.autoTip && b.fill >= 1 && b.valveOpen && Math.random() < 0.25) {
-        spawnDrop(
-          b.pos.x + (Math.random() - 0.5) * 1.4,
-          b.pos.y + 0.65,
-          b.pos.z + 0.65,
-          (Math.random() - 0.5) * 1.2,
-          0.6,
-          0.8,
-          0.42,
-          false
-        );
-      }
-
-      if (b.isHuge && b.fill >= 0.84) {
+      // Turn on waterwheel jet once Huge Bucket reaches 84%
+      if (b.fill >= 0.84) {
         hugeWarning = true;
-        if (b.bellCooldown <= 0) {
-          ringWarningBell();
-          b.bellCooldown = 0.85;
-        }
+        wheelDrive = 1.0;
       }
 
       if (b.fill >= 1 && b.autoTip) {
@@ -2935,16 +3078,8 @@ function updateBuckets(dt) {
       }
     } else if (b.state === 'warning') {
       hugeWarning = true;
+      wheelDrive = 1.9;
       b.warningTimer -= dt;
-
-      // Chime #2 and #3 right before the huge bucket falls
-      if (b.warningRingStep < 1 && b.warningTimer <= 1.1) {
-        b.warningRingStep = 1;
-        ringWarningBell();
-      } else if (b.warningRingStep < 2 && b.warningTimer <= 0.55) {
-        b.warningRingStep = 2;
-        ringWarningBell();
-      }
 
       // Lean forward at the tipping edge with anticipation shudder
       const targetAngle = 0.34 + Math.sin(time * 28) * 0.04;
