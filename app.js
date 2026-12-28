@@ -6,6 +6,42 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // =========================================================
+// Auto-Update Checker (for iPad Home Screen web clip cache)
+// =========================================================
+const CURRENT_VERSION = document.querySelector('meta[name="app-version"]')?.content || '';
+
+async function checkForAppUpdate() {
+  if (!CURRENT_VERSION) return;
+  try {
+    const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const remoteVersion = data && typeof data.version === 'string' ? data.version.trim() : '';
+    if (!remoteVersion || remoteVersion === CURRENT_VERSION) return;
+
+    // Prevent reload loops if a cached index.html is still being served briefly
+    const guardKey = 'waterland_reloaded_for';
+    const raw = sessionStorage.getItem(guardKey);
+    if (raw) {
+      const [lastVer, lastTime] = raw.split('|');
+      if (lastVer === remoteVersion && Date.now() - Number(lastTime) < 15000) return;
+    }
+    sessionStorage.setItem(guardKey, `${remoteVersion}|${Date.now()}`);
+    window.location.replace(`${window.location.pathname}?v=${encodeURIComponent(remoteVersion)}&t=${Date.now()}`);
+  } catch {
+    // Ignore transient network errors or offline launches
+  }
+}
+
+checkForAppUpdate();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForAppUpdate();
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) checkForAppUpdate();
+});
+
+// =========================================================
 // DOM References
 // =========================================================
 const container = document.getElementById('sceneContainer');
